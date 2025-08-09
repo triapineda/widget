@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Instagram Feed Widget</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 935px; margin: 0 auto; padding: 10px; }
+  .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .mini { width: 28px; height: 28px; border: 1px solid #e5e7eb; border-radius: 8px; display: grid; place-items: center; cursor: pointer; background: #fff; }
+  .status { font-size: 12px; color: #666; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+  @media (min-width: 736px) { .grid { gap: 1px; } }
+  .tile { aspect-ratio: 1 / 1; overflow: hidden; background: #fafafa; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <button id="refresh" class="mini" title="Refresh" aria-label="Refresh">↻</button>
+    <span id="status" class="status">Ready</span>
+  </div>
+  <div id="grid" class="grid"></div>
+</div>
+<script>
+const REMOTE_JSON_URL = "/api/posts";
+const grid = document.getElementById("grid");
+const statusEl = document.getElementById("status");
+const refresh = document.getElementById("refresh");
+
+async function load(){
+  statusEl.textContent = "Refreshing…";
+  grid.innerHTML = "";
+  try{
+    const res = await fetch(REMOTE_JSON_URL + "?t=" + Date.now(), { cache: "no-store" });
+    const data = await res.json();
+    const posts = Array.isArray(data.posts) ? data.posts : [];
+    posts.forEach(p => {
+      const a = document.createElement("a");
+      a.href = p.link || data.profileUrl || "#";
+      a.target = "_blank"; a.rel = "noopener";
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      const img = document.createElement("img");
+      img.src = p.image;
+      img.alt = p.title || "Post";
+      tile.appendChild(img);
+      a.appendChild(tile);
+      grid.appendChild(a);
+    });
+    statusEl.textContent = "Last refreshed " + new Date().toLocaleString();
+    if(posts.length === 0){
+      statusEl.textContent = "No posts returned. Check /api/posts for details.";
+    }
+  }catch(e){
+    statusEl.textContent = "Failed to load";
+  }
+}
+refresh.addEventListener("click", load);
+load();
+</script>
+</body>
+</html>
